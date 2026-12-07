@@ -1,0 +1,7 @@
+{
+  "name": "beseego-reminders",
+  "private": true,
+  "description": "Daily trip reminders for BE•See Go (run by GitHub Actions)",
+  "scripts": { "start": "node send-reminders.js" },
+  "dependencies": { "firebase-admin": "^12.7.0", "web-push": "^3.6.7" }
+}
