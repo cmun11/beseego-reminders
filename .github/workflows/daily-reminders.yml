@@ -1,0 +1,19 @@
+name: Daily trip reminders
+on:
+  schedule:
+    - cron: '0 1 * * *' # 01:00 UTC = 09:00 in Malaysia (GitHub may start it a little late)
+  workflow_dispatch: {} # lets you run it by hand from the Actions tab
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: node send-reminders.js
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
