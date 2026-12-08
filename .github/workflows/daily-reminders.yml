@@ -1,8 +1,24 @@
 name: Daily trip reminders
 on:
-  schedule:
-    - cron: '0 1 * * *' # 01:00 UTC = 09:00 in Malaysia (GitHub may start it a little late)
-  workflow_dispatch: {} # lets you run it by hand from the Actions tab
+  schedule: # every hour, 6am–10pm Malaysia time (22:00–14:00 UTC); each person gets theirs at the hour they picked
+    - cron: '0 22 * * *'
+    - cron: '0 23 * * *'
+    - cron: '0 0 * * *'
+    - cron: '0 1 * * *'
+    - cron: '0 2 * * *'
+    - cron: '0 3 * * *'
+    - cron: '0 4 * * *'
+    - cron: '0 5 * * *'
+    - cron: '0 6 * * *'
+    - cron: '0 7 * * *'
+    - cron: '0 8 * * *'
+    - cron: '0 9 * * *'
+    - cron: '0 10 * * *'
+    - cron: '0 11 * * *'
+    - cron: '0 12 * * *'
+    - cron: '0 13 * * *'
+    - cron: '0 14 * * *'
+  workflow_dispatch: {} # Run workflow by hand: sends everyone's reminders for today, whatever hour they picked
 jobs:
   send:
     runs-on: ubuntu-latest
@@ -17,3 +33,4 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          SCHEDULE: ${{ github.event.schedule }}
