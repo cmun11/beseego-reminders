@@ -1,4 +1,5 @@
-// BE•See Go daily reminders. Runs once a morning on GitHub Actions (see README.md).
+// BE•See Go reminders. Runs every hour from 6am to 10pm on GitHub Actions (see README.md); each person
+// gets theirs in the run that matches the hour they picked in the app (Settings → Reminders).
 // Reads trips from Firestore with a READ-ONLY key and sends phone notifications with web push.
 // Secrets it needs (GitHub → Settings → Secrets → Actions):
 //   FIREBASE_SERVICE_ACCOUNT  the JSON key of the read-only "reminders" service account
@@ -6,7 +7,7 @@
 // Optional: DRY_RUN=1 only prints what it would send.
 const admin = require('firebase-admin');
 const webpush = require('web-push');
-const { remindersFor, kindsOf } = require('./reminders-core');
+const { remindersFor, kindsOf, prefsOf, localNow } = require('./reminders-core');
 
 const VAPID_PUBLIC = 'BIpYIUJbp3fy0yl253WS5nrKYHjfnjMnax9Zr0fCJsZnhTGw_f94eCyjobZE40AkkF8bAU6mnv8dg2gHRVC2v5A';
 const DRY = process.env.DRY_RUN === '1';
@@ -18,8 +19,15 @@ const DRY = process.env.DRY_RUN === '1';
   admin.initializeApp({ credential: admin.credential.cert(sa) });
   if (!DRY) webpush.setVapidDetails('mailto:reminders@beseego.app', VAPID_PUBLIC, process.env.VAPID_PRIVATE_KEY.trim());
   const db = admin.firestore();
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
-  console.log('Reminders for', today, '(Malaysia time)', DRY ? '· DRY RUN' : '');
+  // The hour this run is FOR comes from the schedule line that started it ("0 1 * * *" → 01:00 UTC),
+  // so a run GitHub starts late still counts as its own hour and nobody gets a reminder twice.
+  // Run by hand (Run workflow) → everyone's reminders for today, whatever hour they picked.
+  const sched = (process.env.SCHEDULE || '').trim();
+  const m = sched.match(/^\S+\s+(\d+)\s/);
+  const slot = new Date();
+  if (m) slot.setUTCHours(+m[1], 0, 0, 0);
+  const anyHour = !m;
+  console.log(anyHour ? 'Run by hand: sending today’s reminders to everyone' : `Run for ${slot.toISOString().slice(0, 13)}:00 UTC`, DRY ? '· DRY RUN' : '');
 
   const users = await db.collection('users').get();
   let people = 0,
@@ -31,6 +39,10 @@ const DRY = process.env.DRY_RUN === '1';
     const settings = sd.exists ? sd.data() : {};
     const subs = (settings.push && settings.push.subs) || [];
     if (!subs.length) continue;
+    const pref = prefsOf(settings),
+      now = localNow(slot, pref.tz);
+    if (!anyHour && now.hour !== pref.hour) continue; // not their hour
+    const today = now.date;
     people++;
     const kinds = kindsOf(settings);
     const trips = await db.collection('trips').where('participantUids', 'array-contains', u.id).get();
@@ -38,7 +50,7 @@ const DRY = process.env.DRY_RUN === '1';
     for (const t of trips.docs) {
       const trip = { id: t.id, ...t.data() };
       if (!planCache.has(t.id)) planCache.set(t.id, (await db.collection(`trips/${t.id}/plan`).get()).docs.map(d => ({ id: d.id, ...d.data() })));
-      msgs.push(...remindersFor({ trip, plan: planCache.get(t.id), uid: u.id, today, kinds }));
+      msgs.push(...remindersFor({ trip, plan: planCache.get(t.id), uid: u.id, today, kinds, packDays: pref.packDays }));
     }
     for (const m of msgs.slice(0, 6)) {
       console.log(`  → ${u.id.slice(0, 6)}… ${m.title} | ${m.body}`);
@@ -54,7 +66,7 @@ const DRY = process.env.DRY_RUN === '1';
       }
     }
   }
-  console.log(`Done · ${people} people with reminders on · ${sent} notifications sent${gone ? ` · ${gone} old device(s) no longer subscribed (they can turn reminders on again in the app)` : ''}`);
+  console.log(`Done · ${people} people due this hour · ${sent} notifications sent${gone ? ` · ${gone} old device(s) no longer subscribed (they can turn reminders on again in the app)` : ''}`);
 })().catch(e => {
   console.error(e.message || e);
   process.exit(1);
