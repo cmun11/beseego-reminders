@@ -1,24 +1,16 @@
 name: Daily trip reminders
+# Started every hour by the cron-job.org timer (mode "hourly"): each person gets their reminders in the run
+# for the hour they picked in the app. GitHub's own timer ("schedule") is left out: it never fired for this
+# repo, and with both, people could get the same reminder twice.
+# Pressing "Run workflow" here yourself (mode "all") sends today's reminders to everyone now: a test.
 on:
-  schedule: # every hour at :07 (6:07am–10:07pm Malaysia time; :00 is GitHub's busiest minute and runs there get dropped); each person gets theirs at the hour they picked
-    - cron: '7 22 * * *'
-    - cron: '7 23 * * *'
-    - cron: '7 0 * * *'
-    - cron: '7 1 * * *'
-    - cron: '7 2 * * *'
-    - cron: '7 3 * * *'
-    - cron: '7 4 * * *'
-    - cron: '7 5 * * *'
-    - cron: '7 6 * * *'
-    - cron: '7 7 * * *'
-    - cron: '7 8 * * *'
-    - cron: '7 9 * * *'
-    - cron: '7 10 * * *'
-    - cron: '7 11 * * *'
-    - cron: '7 12 * * *'
-    - cron: '7 13 * * *'
-    - cron: '7 14 * * *'
-  workflow_dispatch: {} # Run workflow by hand: sends everyone's reminders for today, whatever hour they picked
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'all = everyone now (test) · hourly = only people whose reminder time is this hour'
+        type: choice
+        options: [all, hourly]
+        default: all
 jobs:
   send:
     runs-on: ubuntu-latest
@@ -33,4 +25,4 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
-          SCHEDULE: ${{ github.event.schedule }}
+          MODE: ${{ inputs.mode }}
