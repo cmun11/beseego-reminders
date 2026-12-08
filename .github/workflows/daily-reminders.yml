@@ -1,23 +1,23 @@
 name: Daily trip reminders
 on:
-  schedule: # every hour, 6am–10pm Malaysia time (22:00–14:00 UTC); each person gets theirs at the hour they picked
-    - cron: '0 22 * * *'
-    - cron: '0 23 * * *'
-    - cron: '0 0 * * *'
-    - cron: '0 1 * * *'
-    - cron: '0 2 * * *'
-    - cron: '0 3 * * *'
-    - cron: '0 4 * * *'
-    - cron: '0 5 * * *'
-    - cron: '0 6 * * *'
-    - cron: '0 7 * * *'
-    - cron: '0 8 * * *'
-    - cron: '0 9 * * *'
-    - cron: '0 10 * * *'
-    - cron: '0 11 * * *'
-    - cron: '0 12 * * *'
-    - cron: '0 13 * * *'
-    - cron: '0 14 * * *'
+  schedule: # every hour at :07 (6:07am–10:07pm Malaysia time; :00 is GitHub's busiest minute and runs there get dropped); each person gets theirs at the hour they picked
+    - cron: '7 22 * * *'
+    - cron: '7 23 * * *'
+    - cron: '7 0 * * *'
+    - cron: '7 1 * * *'
+    - cron: '7 2 * * *'
+    - cron: '7 3 * * *'
+    - cron: '7 4 * * *'
+    - cron: '7 5 * * *'
+    - cron: '7 6 * * *'
+    - cron: '7 7 * * *'
+    - cron: '7 8 * * *'
+    - cron: '7 9 * * *'
+    - cron: '7 10 * * *'
+    - cron: '7 11 * * *'
+    - cron: '7 12 * * *'
+    - cron: '7 13 * * *'
+    - cron: '7 14 * * *'
   workflow_dispatch: {} # Run workflow by hand: sends everyone's reminders for today, whatever hour they picked
 jobs:
   send:
