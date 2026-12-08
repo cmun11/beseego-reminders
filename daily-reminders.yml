@@ -1,0 +1,45 @@
+name: Daily trip reminders
+on:
+  # every hour at :07, 6:07am-10:07pm Malaysia time; each person gets theirs at the hour they picked in the app
+  schedule:
+    - cron: '7 22 * * *'
+    - cron: '7 23 * * *'
+    - cron: '7 0 * * *'
+    - cron: '7 1 * * *'
+    - cron: '7 2 * * *'
+    - cron: '7 3 * * *'
+    - cron: '7 4 * * *'
+    - cron: '7 5 * * *'
+    - cron: '7 6 * * *'
+    - cron: '7 7 * * *'
+    - cron: '7 8 * * *'
+    - cron: '7 9 * * *'
+    - cron: '7 10 * * *'
+    - cron: '7 11 * * *'
+    - cron: '7 12 * * *'
+    - cron: '7 13 * * *'
+    - cron: '7 14 * * *'
+  # "Run workflow" by hand: all = today's reminders to everyone now (a test) · hourly = this hour's people only
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'all = everyone now (test) · hourly = only people whose reminder time is this hour'
+        type: choice
+        options: [all, hourly]
+        default: all
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node send-reminders.js
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          MODE: ${{ inputs.mode }}
+          SCHEDULE: ${{ github.event.schedule }}

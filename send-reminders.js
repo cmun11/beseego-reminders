@@ -24,9 +24,12 @@ const DRY = process.env.DRY_RUN === '1';
   // Run by hand (Run workflow) → everyone's reminders for today, whatever hour they picked.
   const sched = (process.env.SCHEDULE || '').trim();
   const m = sched.match(/^\S+\s+(\d+)\s/);
+  const hourly = process.env.MODE === 'hourly';
   const slot = new Date();
   if (m) slot.setUTCHours(+m[1], 0, 0, 0);
-  const anyHour = !m;
+  // Started by the outside timer: this run is for the current hour (a start at 9:58 counts as 10:00).
+  else if (hourly) slot.setTime(Math.round(slot.getTime() / 3600e3) * 3600e3);
+  const anyHour = !m && !hourly;
   console.log(anyHour ? 'Run by hand: sending today’s reminders to everyone' : `Run for ${slot.toISOString().slice(0, 13)}:00 UTC`, DRY ? '· DRY RUN' : '');
 
   const users = await db.collection('users').get();
